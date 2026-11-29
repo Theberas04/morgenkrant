@@ -14,6 +14,9 @@ from . import config
 
 STATUS_BESTAND = config.DATA_DIR / "beheer.json"
 REPO_DIR = config.BASE_DIR
+REPO_URL = "https://codeload.github.com/Theberas04/morgenkrant/tar.gz/refs/heads/main"
+CODE_PADEN = ("app.py", "build.py", "reclean.py", "requirements.txt", "README.md",
+              "krant", "templates", "static", "fonts", "deploy")
 TIMEOUT = 900
 _slot = threading.Lock()
 _geheugen = {"bezig": False, "soort": None, "gestart": None, "klaar": None,
@@ -134,7 +137,12 @@ def start_bouw():
 
 
 def start_update():
-    """De software bijwerken vanaf de repo en daarna de webpagina herstarten."""
+    """De software bijwerken vanaf de repo en daarna de webpagina herstarten.
+
+    In deze container staat een git-repo, in een Proxmox-container vaak niet (de app wordt
+    daar als tarball neergezet). Zonder git haal ik de nieuwste tarball van GitHub en
+    vervang ik alleen de code — `data/`, `edities/` en de venv blijven staan.
+    """
     if status().get("bezig"):
         return False
 
@@ -143,16 +151,45 @@ def start_update():
         try:
             subprocess.Popen(
                 ["setsid", "bash", "-c",
-                 "sleep 2; systemctl --user restart morgenkrant.service"],
+                 "sleep 2; systemctl --user restart morgenkrant.service 2>/dev/null "
+                 "|| systemctl restart morgenkrant.service"],
                 cwd=REPO_DIR, env=_omgeving(), start_new_session=True,
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         except OSError as fout:
             regels.append(f"[!] Automatisch herstarten lukte niet ({fout}); "
-                          "draai handmatig: systemctl --user restart morgenkrant.service")
+                          "draai handmatig: systemctl restart morgenkrant")
 
-    return _draai("update", [
-        ("git fetch origin", ["git", "fetch", "--prune", "origin"]),
-        ("git pull --ff-only", ["git", "pull", "--ff-only", "origin", "main"]),
-        ("pakketten bijwerken", [sys.executable, "-m", "pip", "install", "-q",
-                                 "-r", "requirements.txt"]),
-    ], nasleep)
+    if (REPO_DIR / ".git").exists():
+        opdrachten = [
+            ("git fetch origin", ["git", "fetch", "--prune", "origin"]),
+            ("git pull --ff-only", ["git", "pull", "--ff-only", "origin", "main"]),
+        ]
+    else:
+        opdrachten = [("nieuwste versie ophalen", [sys.executable, "-c",
+                       "from krant import beheer; beheer.ververs_uit_tarball()"])]
+
+    opdrachten.append(("pakketten bijwerken", [sys.executable, "-m", "pip", "install", "-q",
+                                               "-r", "requirements.txt"]))
+    return _draai("update", opdrachten, nasleep)
+
+
+def ververs_uit_tarball():
+    """Code vervangen door de nieuwste versie van GitHub (voor installaties zonder git)."""
+    import shutil
+    import tarfile
+    import tempfile
+    import urllib.request
+
+    with tempfile.TemporaryDirectory() as tijd:
+        archief = os.path.join(tijd, "krant.tar.gz")
+        urllib.request.urlretrieve(REPO_URL, archief)
+        with tarfile.open(archief) as pakket:
+            pakket.extractall(tijd, filter="data")
+        wortel = next(p for p in os.scandir(tijd) if p.is_dir())
+        for naam in CODE_PADEN:
+            van, naar = os.path.join(wortel.path, naam), REPO_DIR / naam
+            if os.path.isdir(van):
+                shutil.copytree(van, naar, dirs_exist_ok=True)
+            elif os.path.exists(van):
+                shutil.copy2(van, naar)
+    return True
