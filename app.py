@@ -12,6 +12,7 @@ from krant import beheer, config, db, push, render
 
 app = Flask(__name__)
 app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 300
+db.init()          # ook een database van een oudere versie krijgt de nieuwe tabellen
 
 
 def _edities():

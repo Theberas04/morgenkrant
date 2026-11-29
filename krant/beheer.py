@@ -105,6 +105,7 @@ def _draai(soort, opdrachten, nasleep=None):
                     gelukt = False
                     regels.append(f"  [fout] '{beschrijving}' stopte met code {uit.returncode}.")
                     break
+                regels.append("  ok")
             except subprocess.TimeoutExpired:
                 gelukt = False
                 regels.append(f"  [fout] '{beschrijving}' duurde langer dan {TIMEOUT // 60} minuten.")
@@ -166,7 +167,9 @@ def start_update():
         ]
     else:
         opdrachten = [("nieuwste versie ophalen", [sys.executable, "-c",
-                       "from krant import beheer; beheer.ververs_uit_tarball()"])]
+                       "from krant import beheer\n"
+                       "beheer.ververs_uit_tarball()\n"
+                       "print('code bijgewerkt uit de nieuwste versie op GitHub')"])]
 
     opdrachten.append(("pakketten bijwerken", [sys.executable, "-m", "pip", "install", "-q",
                                                "-r", "requirements.txt"]))
