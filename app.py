@@ -131,6 +131,68 @@ def api_update_controle():
     return jsonify(stand)
 
 
+# ---------------------------------------------------------------- update-link
+def _beheer_pagina():
+    """Kleine pagina achter de update-link: wat er gebeurt en hoe ver het is."""
+    import html
+
+    werk = beheer.status()
+    bezig = bool(werk.get("bezig"))
+    kleur = "#a4301f" if werk.get("gelukt") is False else "#17161a"
+    titel = "Bezig…" if bezig else ("Klaar" if werk.get("gelukt") else
+                                   "Nog niets gedaan" if werk.get("gelukt") is None else "Niet gelukt")
+    regels = "\n".join(html.escape(r) for r in (werk.get("regels") or []))
+    ververs = '<meta http-equiv="refresh" content="3">' if bezig else ""
+    return f"""<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">{ververs}
+<title>Beheer — {config.PAPER_TITLE}</title>
+<style>
+ body {{ margin:0; background:#e9e2d4; color:#17161a;
+   font:16px/1.6 Georgia, serif; }}
+ .wrap {{ max-width:40rem; margin:0 auto; background:#faf7f0; min-height:100vh;
+   padding:28px 20px 60px; }}
+ h1 {{ font-size:24px; margin:0 0 4px; }}
+ .stand {{ font-family:"Helvetica Neue", Arial, sans-serif; font-size:13px; color:{kleur};
+   text-transform:uppercase; letter-spacing:.1em; margin:0 0 18px; }}
+ pre {{ background:#f2eee4; border:1px solid #d9d3c6; padding:12px; overflow:auto;
+   font-size:12px; line-height:1.5; white-space:pre-wrap; max-height:60vh; }}
+ a.knop {{ display:inline-block; border:1px solid #17161a; padding:8px 14px; margin:0 8px 10px 0;
+   text-decoration:none; color:inherit; font-family:Arial, sans-serif; font-size:13px; }}
+ small {{ color:#6d6659; }}
+</style></head>
+<body><div class="wrap">
+<h1>Beheer</h1>
+<p class="stand">{titel}{' — ' + html.escape(str(werk.get('soort') or '')) if werk.get('soort') else ''}</p>
+<a class="knop" href="/">Naar de krant</a>
+<a class="knop" href="/update">App bijwerken</a>
+<a class="knop" href="/bijwerken">Krant nu maken</a>
+<pre>{regels or 'Nog geen regels.'}</pre>
+<p><small>Versie {html.escape(beheer.versie())}. Deze pagina ververst zichzelf zolang er iets loopt.</small></p>
+</div></body></html>"""
+
+
+@app.route("/beheer")
+def beheer_pagina():
+    return _beheer_pagina()
+
+
+@app.route("/update")
+def update_link():
+    """Eén link die de software bijwerkt; handig als bladwijzer."""
+    if not beheer.status().get("bezig"):
+        beheer.start_update()
+    return _beheer_pagina()
+
+
+@app.route("/bijwerken")
+def bijwerken_link():
+    """Eén link die nu een nieuwe krant maakt."""
+    if not beheer.status().get("bezig"):
+        beheer.start_bouw()
+    return _beheer_pagina()
+
+
 @app.route("/api/update", methods=["POST"])
 def api_update():
     if beheer.status().get("bezig"):
