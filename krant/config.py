@@ -6,6 +6,11 @@ DATA_DIR = BASE_DIR / "data"
 EDITION_DIR = BASE_DIR / "edities"
 FONTS_DIR = BASE_DIR / "fonts"
 TEMPLATE_DIR = BASE_DIR / "templates"
+STATIC_DIR = BASE_DIR / "static"
+
+# Meldingen (Web Push). PUSH_CONTACT krijgt de pushdienst van de browser te zien als er
+# iets misgaat; vul hier je eigen adres in (moet met "mailto:" beginnen).
+PUSH_CONTACT = "mailto:morgenkrant@werdensmedia.nl"
 
 PAPER_TITLE = "De Morgenkrant"
 PAPER_SUBTITLE = "Nederlands nieuws en techniek, elke ochtend vers"

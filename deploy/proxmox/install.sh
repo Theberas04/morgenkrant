@@ -34,6 +34,7 @@ tar xzf "$TARBALL" -C "$KIT" --strip-components=1
 
 for f in krant/config.py krant/fetch.py krant/render.py app.py build.py requirements.txt \
          templates/web.html templates/print.html templates/_macros.html \
+         static/sw.js static/app.js static/manifest.webmanifest static/icon-192.png \
          deploy/proxmox/create-morgenkrant-lxc.sh deploy/proxmox/provision-morgenkrant.sh; do
   [ -f "$KIT/$f" ] || die "De kit is onvolledig: $f ontbreekt."
 done

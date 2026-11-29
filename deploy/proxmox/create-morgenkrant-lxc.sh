@@ -173,7 +173,7 @@ log "Container bereikbaar op $IP"
 log "App en inrichtscript naar de container sturen"
 TARBAL_APP="$(mktemp -t morgenkrant-app.XXXXXXXX.tar.gz)"
 trap 'rm -f "${TARBAL_APP:-}"' EXIT
-tar czf "$TARBAL_APP" -C "$KIT" krant templates fonts build.py app.py reclean.py \
+tar czf "$TARBAL_APP" -C "$KIT" krant templates fonts static build.py app.py reclean.py \
   requirements.txt README.md 2>/dev/null \
   || die "Kon de app-bestanden niet inpakken (staat de kit compleet in $KIT?)."
 pct push "$CTID" "$TARBAL_APP" /root/morgenkrant-app.tar.gz

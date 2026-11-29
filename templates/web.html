@@ -2,8 +2,16 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{{ krant }} — {{ lange_datum }}</title>
+<meta name="description" content="{{ ondertitel }}">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#17161a">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<link rel="icon" href="/static/icon-192.png" sizes="192x192">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="{{ krant }}">
+<meta name="mobile-web-app-capable" content="yes">
 <style>
 @font-face { font-family: "KrantSerif"; src: url(/fonts/PT_Serif-Web-Regular.ttf); font-weight: 400; }
 @font-face { font-family: "KrantSerif"; src: url(/fonts/PT_Serif-Web-Bold.ttf); font-weight: 700; }
@@ -52,6 +60,26 @@ h1.logo { font-family: "KrantDisplay", Georgia, serif; font-weight: 400;
   border-radius: 2px; }
 .pdfbar a:hover { background: var(--inkt); color: var(--papier); }
 .pdfbar .hint { color: var(--grijs); font-size: 12px; }
+
+/* beheer: krant maken, app bijwerken, meldingen */
+.nieuw { margin: 0 0 20px; border: 1px solid var(--rood); border-left: 4px solid var(--rood);
+  padding: 10px 14px; font-family: "KrantSans", sans-serif; font-size: 13.5px; }
+.nieuw a { color: var(--rood); font-weight: 700; text-decoration: none; }
+details.beheer { margin: 0 0 22px; font-family: "KrantSans", sans-serif; font-size: 13px;
+  border-top: 1px solid var(--lijn); padding-top: 10px; }
+details.beheer summary { cursor: pointer; color: var(--grijs); letter-spacing: .08em;
+  text-transform: uppercase; font-size: 11px; }
+details.beheer[open] summary { margin-bottom: 10px; }
+.balk { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.balk button { font: inherit; border: 1px solid var(--inkt); background: transparent;
+  color: inherit; padding: 7px 12px; border-radius: 2px; cursor: pointer; }
+.balk button:hover:not(:disabled) { background: var(--inkt); color: var(--papier); }
+.balk button:disabled { opacity: .45; cursor: default; }
+.stand { color: var(--grijs); font-size: 12.5px; margin: 10px 0 0; }
+.beheer-log { margin: 10px 0 0; background: #f2eee4; border: 1px solid var(--lijn);
+  border-radius: 2px; padding: 10px 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px; line-height: 1.5; white-space: pre-wrap; max-height: 190px;
+  overflow: auto; color: #3a3630; }
 
 .kicker { font-family: "KrantCond", sans-serif; font-size: 11px; letter-spacing: .14em;
   text-transform: uppercase; color: var(--rood); font-weight: 700; }
@@ -149,7 +177,7 @@ footer .edities a { text-decoration: none; border-bottom: 1px solid var(--lijn);
 }
 </style>
 </head>
-<body>
+<body data-editie="{{ day }}">
 <div class="wrap">
   <header class="top">
     <div class="topbar">
@@ -169,6 +197,24 @@ footer .edities a { text-decoration: none; border-bottom: 1px solid var(--lijn);
     <a href="/pdf/{{ day }}/mobiel.pdf">PDF · telefoon</a>
     <span class="hint">of lees gewoon hieronder</span>
   </div>
+
+  <div class="nieuw" id="nieuw-balk" hidden>
+    Er staat een nieuwe krant klaar. <a href="/">Lees de nieuwe editie</a>.
+  </div>
+
+  <details class="beheer" id="beheer">
+    <summary>Krant en app beheren</summary>
+    <div class="balk">
+      <button type="button" id="maak-nu">Krant nu opnieuw maken</button>
+      <button type="button" id="update-app">App bijwerken</button>
+      <button type="button" id="controleer-update">Controleer op updates</button>
+      <button type="button" id="installeer" hidden>Zet op mijn beginscherm</button>
+      <button type="button" id="melding-aan">Melding als de krant klaar is</button>
+      <button type="button" id="melding-test" hidden>Stuur proefmelding</button>
+    </div>
+    <p class="stand" id="beheer-stand" hidden></p>
+    <pre class="beheer-log" id="beheer-log" hidden></pre>
+  </details>
 
 {% if weer %}
 <div class="weer">
@@ -231,5 +277,6 @@ footer .edities a { text-decoration: none; border-bottom: 1px solid var(--lijn);
     </div>
   </footer>
 </div>
+<script src="/static/app.js" defer></script>
 </body>
 </html>

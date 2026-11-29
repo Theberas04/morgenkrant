@@ -28,6 +28,14 @@ CREATE TABLE IF NOT EXISTS editions (
     created    TEXT NOT NULL,
     payload    TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS push_abonnementen (
+    endpoint   TEXT PRIMARY KEY,
+    p256dh     TEXT NOT NULL,
+    auth       TEXT NOT NULL,
+    apparaat   TEXT,
+    gemaakt    TEXT NOT NULL
+);
 """
 
 
@@ -103,3 +111,25 @@ def all_editions(limit=30):
 def count_articles():
     with connect() as con:
         return con.execute("SELECT COUNT(*) FROM articles").fetchone()[0]
+
+
+# ---------------------------------------------------------------- pushabonnementen
+def bewaar_abonnement(endpoint, p256dh, auth, apparaat=None):
+    with connect() as con:
+        con.execute(
+            "INSERT INTO push_abonnementen (endpoint, p256dh, auth, apparaat, gemaakt) "
+            "VALUES (?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET "
+            "p256dh=excluded.p256dh, auth=excluded.auth, apparaat=excluded.apparaat",
+            (endpoint, p256dh, auth, apparaat, datetime.now(timezone.utc).isoformat()),
+        )
+
+
+def verwijder_abonnement(endpoint):
+    with connect() as con:
+        con.execute("DELETE FROM push_abonnementen WHERE endpoint=?", (endpoint,))
+
+
+def abonnementen():
+    with connect() as con:
+        rows = con.execute("SELECT * FROM push_abonnementen").fetchall()
+    return [dict(r) for r in rows]
